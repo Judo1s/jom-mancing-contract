@@ -26,3 +26,87 @@ export const CreateSpeciesRequest = z.object({
   englishName: z.string().nullable().optional(),
 })
 export type CreateSpeciesRequest = z.infer<typeof CreateSpeciesRequest>
+
+// ---------------------------------------------------------------------------
+// Fish dictionary (Ensiklopedia Ikan). Read-only reference pages built on the same
+// Species rows, so a dictionary entry and a stock-release/onboarding pick are one
+// fish, not two catalogs that drift. Only rows with dictionary content are listed.
+// Text comes back in one language, picked by the X-App-Language header (en/ms).
+
+// A fish can belong to more than one group (patin lives in rivers and in kolam).
+export const SpeciesHabitatGroup = z.enum(['PAYA_TASIK', 'SUNGAI', 'MUARA_LAUT', 'KOLAM'])
+export type SpeciesHabitatGroup = z.infer<typeof SpeciesHabitatGroup>
+
+// The traffic-light badge: OK to keep / rules, seasons or decline apply / protected,
+// prohibited or do not keep. Drives whether "how to catch" is shown at all.
+export const SpeciesStatus = z.enum(['OK', 'CAUTION', 'PROTECTED'])
+export type SpeciesStatus = z.infer<typeof SpeciesStatus>
+
+export const SpeciesWarning = z.enum(['CIGUATERA', 'VENOMOUS', 'DANGEROUS_BEAK', 'INVASIVE', 'PROHIBITED'])
+export type SpeciesWarning = z.infer<typeof SpeciesWarning>
+
+// Fixed section kinds so the app owns the headings and icons (and their translation);
+// the text is data. A kind can repeat (a fish can have a belief and a folk tale).
+export const SpeciesSectionKind = z.enum([
+  'taxonomy',
+  'habitat',
+  'size',
+  'identification',
+  'funFact',
+  'localStory',
+  'howToCatch',
+  'baits',
+  'legal',
+  'iucn',
+  'eating',
+  'note',
+])
+export type SpeciesSectionKind = z.infer<typeof SpeciesSectionKind>
+
+// `text` may carry *italic* and **bold** markers (scientific names, key warnings).
+export const SpeciesSection = z.object({
+  kind: SpeciesSectionKind,
+  text: z.string().min(1),
+})
+export type SpeciesSection = z.infer<typeof SpeciesSection>
+
+export const SpeciesSource = z.object({
+  label: z.string(),
+  // http(s) only: the app opens this as a link, and z.string().url() also accepts javascript: and data:.
+  url: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Must be an http(s) URL'),
+})
+export type SpeciesSource = z.infer<typeof SpeciesSource>
+
+// GET /api/species/dictionary
+export const SpeciesDictionaryItem = z.object({
+  id: z.string(),
+  slug: z.string(),
+  malayName: z.string(),
+  englishName: z.string().nullable(),
+  scientificName: z.string().nullable(),
+  otherNames: z.array(z.string()),
+  habitatGroups: z.array(SpeciesHabitatGroup),
+  status: SpeciesStatus,
+  warnings: z.array(SpeciesWarning),
+  // Our own drawn illustration, not the Wikimedia photo (imageUrl) the chat uses.
+  // Null until the artwork exists; the app shows a placeholder.
+  illustrationUrl: z.string().nullable(),
+})
+export type SpeciesDictionaryItem = z.infer<typeof SpeciesDictionaryItem>
+
+export const SpeciesDictionaryListResponse = z.object({
+  species: z.array(SpeciesDictionaryItem),
+})
+export type SpeciesDictionaryListResponse = z.infer<typeof SpeciesDictionaryListResponse>
+
+// GET /api/species/dictionary/[slug]
+export const SpeciesDictionaryDetail = SpeciesDictionaryItem.extend({
+  sections: z.array(SpeciesSection),
+  sources: z.array(SpeciesSource),
+})
+export type SpeciesDictionaryDetail = z.infer<typeof SpeciesDictionaryDetail>
+
+export const SpeciesDictionaryDetailResponse = z.object({
+  species: SpeciesDictionaryDetail,
+})
+export type SpeciesDictionaryDetailResponse = z.infer<typeof SpeciesDictionaryDetailResponse>
