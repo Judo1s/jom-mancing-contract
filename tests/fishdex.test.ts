@@ -4,6 +4,7 @@ import {
   FishdexConfirmRequest,
   FishdexConfirmResponse,
   FishdexEligibleCatchesResponse,
+  FishdexErrorCode,
   FishdexMeResponse,
   FishdexScanRequest,
   FishdexScanResponse,
@@ -39,12 +40,36 @@ describe('scan', () => {
     expect(() => FishdexScanRequest.parse({})).toThrow()
     expect(FishdexScanRequest.parse({ catchId: 'c1' }).catchId).toBe('c1')
   })
+  it('photoUrl is optional, so older app builds (catchId only) keep working', () => {
+    const r = FishdexScanRequest.parse({ catchId: 'c1' })
+    expect(r.photoUrl).toBeUndefined()
+    expect('photoUrl' in r).toBe(false)
+  })
+  it('accepts the catch photo the angler chose to scan', () => {
+    const url = 'https://cdn.example.com/catches/c1/2.jpg'
+    expect(FishdexScanRequest.parse({ catchId: 'c1', photoUrl: url }).photoUrl).toBe(url)
+  })
+  it('rejects an empty photoUrl (send the field or omit it, never blank)', () => {
+    expect(() => FishdexScanRequest.parse({ catchId: 'c1', photoUrl: '' })).toThrow()
+  })
   it('accepts an unsure result with no suggestion', () => {
     const r = FishdexScanResponse.parse({ suggestion: null, confidence: 'low', alternatives: [item] })
     expect(r.suggestion).toBeNull()
   })
   it('rejects an unknown confidence', () => {
     expect(() => FishdexScanResponse.parse({ suggestion: item, confidence: 'medium', alternatives: [] })).toThrow()
+  })
+})
+
+describe('error codes', () => {
+  it('has INVALID_PHOTO for a photo that is not one of the catch photos', () => {
+    expect(FishdexErrorCode.parse('INVALID_PHOTO')).toBe('INVALID_PHOTO')
+    expect(() => FishdexErrorCode.parse('PHOTO_NOT_FOUND')).toThrow()
+  })
+  it('keeps every earlier code, so older app builds still recognise them', () => {
+    for (const code of ['CATCH_NO_PHOTO', 'ALREADY_SCANNED', 'SPECIES_PROTECTED', 'AQUARIUM_TOO_LARGE']) {
+      expect(FishdexErrorCode.parse(code)).toBe(code)
+    }
   })
 })
 
