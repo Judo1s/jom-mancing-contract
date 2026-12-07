@@ -72,7 +72,8 @@ export type SpeciesSection = z.infer<typeof SpeciesSection>
 
 export const SpeciesSource = z.object({
   label: z.string(),
-  url: z.string().url(),
+  // http(s) only: the app opens this as a link, and z.string().url() also accepts javascript: and data:.
+  url: z.string().url().refine((u) => /^https?:\/\//i.test(u), 'Must be an http(s) URL'),
 })
 export type SpeciesSource = z.infer<typeof SpeciesSource>
 

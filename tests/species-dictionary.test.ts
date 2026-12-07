@@ -40,4 +40,9 @@ describe('SpeciesDictionaryDetailResponse', () => {
     expect(() => SpeciesDictionaryDetailResponse.parse({ species: { ...base, sections: [{ kind: 'funFact', text: '' }] } })).toThrow()
     expect(() => SpeciesDictionaryDetailResponse.parse({ species: { ...base, sections: [{ kind: 'recipe', text: 'x' }] } })).toThrow()
   })
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com/a', 'not a url'])('rejects a source url %s', (url) => {
+    const species = { ...item, sections: [], sources: [{ label: 'x', url }] }
+    expect(() => SpeciesDictionaryDetailResponse.parse({ species })).toThrow()
+  })
 })
