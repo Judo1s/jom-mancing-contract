@@ -22,6 +22,9 @@ export const FishdexErrorCode = z.enum([
   'CATCH_NOT_OWNED',
   'CATCH_NOT_PUBLISHED',
   'CATCH_NO_PHOTO',
+  // The chosen photoUrl is not one of the catch's own photos (or is not a real photo,
+  // e.g. only the video thumbnail). Nothing is sent to the model.
+  'INVALID_PHOTO',
   'ALREADY_SCANNED',
   'SPECIES_NOT_FOUND',
   'SPECIES_PROTECTED',
@@ -33,8 +36,17 @@ export type FishdexErrorCode = z.infer<typeof FishdexErrorCode>
 
 export const FISHDEX_DAILY_SCAN_LIMIT = 20
 
-// POST /api/fishdex/scan
-export const FishdexScanRequest = z.object({ catchId: z.string().min(1) })
+// POST /api/fishdex/scan. `photoUrl` is which of the catch's photos to identify — the
+// angler picks it in the scan flow. Optional so app builds released before the picker
+// keep working: absent means the server falls back to the catch's first real photo.
+// When present it must be one of that catch's real photos (the same set the server
+// accepts for a scan — a URL that is not, or only the video thumbnail, is INVALID_PHOTO).
+// The scan itself stores nothing, and the FishdexScan record has no photo column, so
+// /confirm does not carry the photo: it only needs the catch and the confirmed fish.
+export const FishdexScanRequest = z.object({
+  catchId: z.string().min(1),
+  photoUrl: z.string().min(1).optional(),
+})
 export type FishdexScanRequest = z.infer<typeof FishdexScanRequest>
 
 export const FishdexConfidence = z.enum(['high', 'low'])
