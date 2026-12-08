@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CatchStatus } from './catch-log'
 import { CatchVideoResponseFields } from './common'
+import { ReportTargetKind } from './reports'
 
 // Internal admin surface. See jom-mancing-admin's
 // docs/superpowers/specs/2026-09-01-internal-admin-foundation-design.md.
@@ -50,6 +51,18 @@ export const AdminAction = z.enum([
   'CATCH_DELETED',
   'USER_SUSPENDED',
   'USER_UNSUSPENDED',
+  // Slice — the reports queue. HIDDEN is reversible (the post is out of view, not gone),
+  // which is why it is separate from CATCH_DELETED; COMMENT_DELETED, REVIEW_DELETED and
+  // PROFILE_RESET are the takedowns for the other report targets. REPORT_ACTIONED and
+  // REPORT_DISMISSED record the decision on the report itself, alongside the action it
+  // took — a dismiss takes no action and still needs its own row.
+  'CATCH_HIDDEN',
+  'CATCH_UNHIDDEN',
+  'COMMENT_DELETED',
+  'REVIEW_DELETED',
+  'PROFILE_RESET',
+  'REPORT_ACTIONED',
+  'REPORT_DISMISSED',
   // Staff adding a beta tester by hand from the admin dashboard, now that the public
   // /beta form is a launch waitlist. The row is what the sign-up gate checks.
   'BETA_TESTER_ADDED',
@@ -403,3 +416,165 @@ export const AdminPendingCatchesResponse = z.object({
   nextCursor: z.string().nullable(),
 })
 export type AdminPendingCatchesResponse = z.infer<typeof AdminPendingCatchesResponse>
+
+// --- Slice: reports queue ----------------------------------------------------
+
+// GET /api/admin/reports?status=OPEN|ACTIONED|DISMISSED|ALL, GET /api/admin/reports/:id
+// and POST /api/admin/reports/:id/resolve — the staff side of POST /api/reports
+// (reports.ts). The old server-side AdminReportItem in lib/admin-reports.ts, and the
+// admin dashboard's hand-mirrored copy of it, are what this replaces.
+
+export const AdminReportStatus = z.enum(['OPEN', 'ACTIONED', 'DISMISSED'])
+export type AdminReportStatus = z.infer<typeof AdminReportStatus>
+
+// What a resolved report records it did, in Report.actionsTaken. The report's own
+// decision (actioned vs dismissed) is `status`, not an entry here: a dismiss takes no
+// action, so its list is empty.
+export const AdminReportActionTaken = z.enum([
+  // catch/comment/review content removed for good (its snapshot stays on the report).
+  'CONTENT_DELETED',
+  // catch taken out of view but left restorable.
+  'CONTENT_HIDDEN',
+  // a kolam review deleted.
+  'REVIEW_DELETED',
+  // a reported profile's bio, avatar, display name and username reset to safe defaults.
+  'PROFILE_RESET',
+  // the reported account suspended as well.
+  'USER_SUSPENDED',
+])
+export type AdminReportActionTaken = z.infer<typeof AdminReportActionTaken>
+
+// The snapshot of a reported kolam review, copied when the report was filed. Null on
+// every report whose targetKind is not 'review'.
+export const AdminReportReviewSnapshot = z.object({
+  reviewId: z.string(),
+  // Review.comment — the review's own words. Null when the angler left only a rating.
+  text: z.string().nullable(),
+  // 1-5, as submitted.
+  rating: z.number().int().min(1).max(5),
+  kolamId: z.string(),
+  // Who wrote the review, as they were when reported.
+  authorId: z.string(),
+  authorUsername: z.string().nullable(),
+})
+export type AdminReportReviewSnapshot = z.infer<typeof AdminReportReviewSnapshot>
+
+// The snapshot of a reported profile — the four public fields a report can be about,
+// copied when the report was filed, so staff can see what was there before a reset.
+// Null on every report whose targetKind is not 'profile'.
+export const AdminReportProfileSnapshot = z.object({
+  userId: z.string(),
+  username: z.string().nullable(),
+  // User.name — the free-text display name, which is what shows on a post.
+  displayName: z.string().nullable(),
+  bio: z.string().nullable(),
+  // User.image.
+  avatarUrl: z.string().nullable(),
+})
+export type AdminReportProfileSnapshot = z.infer<typeof AdminReportProfileSnapshot>
+
+export const AdminReportItem = z.object({
+  id: z.string(),
+  status: AdminReportStatus,
+  // The code, plus ": " and the reporter's own words when they typed details, e.g.
+  // "illegal_fishing: netting at the weir". A plain string rather than ReportReason:
+  // rows written before the details were appended, and any future code, must still
+  // parse. Split on the first ": " to get the code back.
+  reason: z.string(),
+  // When the report came in.
+  createdAt: z.string(), // ISO datetime
+  targetKind: ReportTargetKind,
+  // Exactly one of these four is set, matching targetKind. The ids as filed, kept on
+  // the report even after the target is deleted.
+  targetCatchId: z.string().nullable(),
+  targetCommentId: z.string().nullable(),
+  targetReviewId: z.string().nullable(),
+  // The account whose profile was reported — the same id as reportedUser.id. Null
+  // unless targetKind is 'profile'.
+  targetUserId: z.string().nullable(),
+  // The reported text (post title + note, or the comment) and media, as they were.
+  contentText: z.string().nullable(),
+  contentMedia: z.array(z.string()),
+  // The extra snapshots the newer targets need; null for catch and comment reports,
+  // whose content is contentText/contentMedia above. Never both set.
+  reviewSnapshot: AdminReportReviewSnapshot.nullable(),
+  profileSnapshot: AdminReportProfileSnapshot.nullable(),
+  // Live state of the reported content now. `exists` false means it is already gone
+  // (deleted by its owner, or by an earlier decision); `hidden`/`published` describe a
+  // catch and are false/null for the other kinds.
+  content: z.object({
+    exists: z.boolean(),
+    hidden: z.boolean(),
+    published: z.boolean().nullable(),
+  }),
+  reporter: z.object({
+    id: z.string().nullable(),
+    email: z.string().nullable(),
+  }),
+  reportedUser: z.object({
+    id: z.string().nullable(),
+    email: z.string().nullable(),
+    name: z.string().nullable(),
+    username: z.string().nullable(),
+    // Sign-up time, from the live account or the snapshot if it is gone.
+    signedUpAt: z.string().nullable(), // ISO datetime
+    // False once the account has been deleted (its record is in DeletedAccount).
+    exists: z.boolean(),
+    suspendedAt: z.string().nullable(), // ISO datetime
+    // Every report ever filed about this account, this one included.
+    reportCount: z.number().int(),
+  }),
+  // Other reports still open about the same target, resolved with this one.
+  otherOpenReports: z.number().int(),
+  resolution: z
+    .object({
+      resolvedAt: z.string(), // ISO datetime
+      resolvedById: z.string().nullable(),
+      resolvedByEmail: z.string().nullable(),
+      actionsTaken: z.array(AdminReportActionTaken),
+      note: z.string().nullable(),
+    })
+    .nullable(),
+})
+export type AdminReportItem = z.infer<typeof AdminReportItem>
+
+export const AdminReportListResponse = z.object({
+  items: z.array(AdminReportItem),
+  nextCursor: z.string().nullable(),
+  // OPEN reports in the whole queue, so the tab badge does not need a second call.
+  openCount: z.number().int(),
+})
+export type AdminReportListResponse = z.infer<typeof AdminReportListResponse>
+
+// POST /api/admin/reports/:id/resolve — the takedown step.
+//
+// Same shape as before for catch and comment reports (`content`, `suspendUser`, `note`),
+// with the two new kinds folded into `content` rather than bolted on as extra booleans:
+//   'none'   leave the content alone (with suspendUser false, this dismisses the report)
+//   'hide'   catch only — out of view, restorable
+//   'delete' catch, comment or review — gone for good
+//   'reset'  profile only — bio, avatar, display name and username reset to safe
+//            defaults, so the account survives but its public face does not
+// `suspendUser` applies to every kind, including a profile report.
+export const AdminReportContentAction = z.enum(['none', 'hide', 'delete', 'reset'])
+export type AdminReportContentAction = z.infer<typeof AdminReportContentAction>
+
+export const AdminReportResolveRequest = z.object({
+  content: AdminReportContentAction.default('none'),
+  suspendUser: z.boolean().default(false),
+  // Why, required: it is recorded on the report and in the audit log.
+  note: z.string().trim().min(1).max(1000),
+})
+export type AdminReportResolveRequest = z.infer<typeof AdminReportResolveRequest>
+
+export const AdminReportResolveResponse = z.object({
+  ok: z.literal(true),
+  // 'DISMISSED' when nothing was done (content 'none', no suspension), 'ACTIONED'
+  // otherwise.
+  status: z.enum(['ACTIONED', 'DISMISSED']),
+  actionsTaken: z.array(AdminReportActionTaken),
+  // This report plus the other open reports about the same target that were closed
+  // with it; never less than 1.
+  resolvedReports: z.number().int().min(1),
+})
+export type AdminReportResolveResponse = z.infer<typeof AdminReportResolveResponse>

@@ -68,6 +68,17 @@ export const ErrorResponse = z.object({
 })
 export type ErrorResponse = z.infer<typeof ErrorResponse>
 
+// `code`s the server returns alongside a 4xx when its content screen (the moderation
+// filter on user-written text: catch titles and notes, comments, reviews, bio and
+// display name) rejects what was submitted. Shared by every such route rather than
+// owned by one file, because the same filter guards all of them.
+//
+// A rejection answers `{ error, code: 'CONTENT_REJECTED' }`: `error` is the server's own
+// sentence, the code is what the app keys its translated copy off (same pattern as
+// FishdexErrorCode). The text was not stored — the angler rewrites it and retries.
+export const ContentScreenErrorCode = z.enum(['CONTENT_REJECTED'])
+export type ContentScreenErrorCode = z.infer<typeof ContentScreenErrorCode>
+
 // The 13 states plus 3 federal territories, in the order a Malaysian picker expects
 // (alphabetical, federal territories last). This is the codebase's first canonical list
 // of them: `state` is free text on User, Kolam and Spot alike, and stays that way —
