@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest'
 import { AcceptTermsRequest, CURRENT_TERMS_VERSION } from '../src/legal'
 import { AuthUser } from '../src/auth'
 
+describe('CURRENT_TERMS_VERSION', () => {
+  it('is bumped to the 2026-12-08 "Last updated" date, in the same ISO format as before', () => {
+    expect(CURRENT_TERMS_VERSION).toBe('2026-12-08')
+    expect(CURRENT_TERMS_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
 describe('AcceptTermsRequest', () => {
   it('accepts a version string', () => {
     expect(AcceptTermsRequest.parse({ version: CURRENT_TERMS_VERSION })).toEqual({ version: CURRENT_TERMS_VERSION })
