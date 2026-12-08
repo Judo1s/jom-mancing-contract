@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SpeciesDictionaryItem } from './species'
+import { SpeciesDictionaryItem, SpeciesHabitatGroup } from './species'
 
 // Fishdex + Aquarium. A user scans their own published, photographed catch (premium
 // only); the server asks the AI to pick a fish from the dictionary, the user confirms or
@@ -7,6 +7,16 @@ import { SpeciesDictionaryItem } from './species'
 // PROTECTED fish are never collectible. See SpeciesDictionaryItem in species.ts.
 
 export const MAX_AQUARIUM_FISH = 5
+
+// Aquarium v2. The Display tank stays in `slots` (the angler arranges up to MAX_AQUARIUM_FISH
+// fish). The server also fills one habitat tank per SpeciesHabitatGroup; the app swipes
+// between Display + the four habitat tanks. The order here is the order the server sends the
+// tanks in and the order the app shows them in, so it is part of the contract.
+export const AQUARIUM_HABITAT_ORDER = ['SUNGAI', 'PAYA_TASIK', 'MUARA_LAUT', 'KOLAM'] as const
+
+// How many fish a habitat tank holds (the server keeps the newest catches). The Display tank
+// keeps its own MAX_AQUARIUM_FISH cap; the two are separate limits.
+export const MAX_HABITAT_TANK_FISH = 5
 
 // How big a species is, for the aquarium: SMALL <30cm, MEDIUM 30-80cm, LARGE >80cm.
 // Predators only chase smaller classes. Optional on SpeciesDictionaryItem (species.ts)
@@ -129,11 +139,32 @@ export const AquariumSlot = z.object({
   illustrationUrl: z.string().nullable(),
   isPredator: z.boolean(),
   sizeClass: SpeciesSizeClass,
+  // Optional so servers that do not send it yet still validate (Aquarium v2, step B); a
+  // missing value means "no habitat known", so the fish is not in a habitat tank.
+  habitatGroups: z.array(SpeciesHabitatGroup).optional(),
 })
 export type AquariumSlot = z.infer<typeof AquariumSlot>
 
+// The same fish, as it appears in a habitat tank: a slot without the Display tank's
+// `position`. Derived with .omit so the two shapes cannot drift apart.
+export const AquariumFish = AquariumSlot.omit({ position: true })
+export type AquariumFish = z.infer<typeof AquariumFish>
+
+// One habitat tank. The server computes which fish belong in it from their habitatGroups.
+export const AquariumHabitatTank = z.object({
+  habitat: SpeciesHabitatGroup,
+  fish: z.array(AquariumFish).max(MAX_HABITAT_TANK_FISH),
+})
+export type AquariumHabitatTank = z.infer<typeof AquariumHabitatTank>
+
 export const AquariumResponse = z.object({
   slots: z.array(AquariumSlot).max(MAX_AQUARIUM_FISH),
+  // Aquarium v2. Optional so an app on this contract keeps working against a server that
+  // has not shipped step B yet: a missing value means four empty habitat tanks. When sent,
+  // all 4 habitats are always present, in AQUARIUM_HABITAT_ORDER (SUNGAI, PAYA_TASIK,
+  // MUARA_LAUT, KOLAM); each `fish` holds at most MAX_HABITAT_TANK_FISH entries, newest
+  // catch first.
+  habitatTanks: z.array(AquariumHabitatTank).max(AQUARIUM_HABITAT_ORDER.length).optional(),
 })
 export type AquariumResponse = z.infer<typeof AquariumResponse>
 
