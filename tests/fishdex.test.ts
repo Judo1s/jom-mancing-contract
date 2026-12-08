@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
+  AQUARIUM_HABITAT_ORDER,
+  AquariumFish,
   AquariumResponse,
+  AquariumSlot,
+  MAX_AQUARIUM_FISH,
+  MAX_HABITAT_TANK_FISH,
   FishdexConfirmRequest,
   FishdexConfirmResponse,
   FishdexEligibleCatchesResponse,
@@ -133,5 +138,87 @@ describe('aquarium', () => {
   it('PUT body: max 5 ids, empty allowed', () => {
     expect(UpdateAquariumRequest.parse({ speciesIds: [] }).speciesIds).toEqual([])
     expect(() => UpdateAquariumRequest.parse({ speciesIds: ['a', 'b', 'c', 'd', 'e', 'f'] })).toThrow()
+  })
+})
+
+describe('aquarium habitat tanks', () => {
+  // The Display tank fish, as the server has sent it since 0.60.0 (no habitatGroups yet).
+  const slot = (position = 0) => ({
+    position,
+    speciesId: `s${position}`,
+    slug: `fish-${position}`,
+    malayName: 'Toman',
+    englishName: null,
+    illustrationUrl: null,
+    isPredator: true,
+    sizeClass: 'LARGE',
+  })
+  const fish = (speciesId: string) => {
+    const { position, ...rest } = slot(0)
+    return { ...rest, speciesId }
+  }
+  const tanks = [
+    { habitat: 'SUNGAI', fish: [fish('s1')] },
+    { habitat: 'PAYA_TASIK', fish: [] },
+    { habitat: 'MUARA_LAUT', fish: [] },
+    { habitat: 'KOLAM', fish: [] },
+  ]
+
+  it('keeps MAX_AQUARIUM_FISH at 5 and has its own habitat cap + order', () => {
+    expect(MAX_AQUARIUM_FISH).toBe(5)
+    expect(MAX_HABITAT_TANK_FISH).toBe(5)
+    expect([...AQUARIUM_HABITAT_ORDER]).toEqual(['SUNGAI', 'PAYA_TASIK', 'MUARA_LAUT', 'KOLAM'])
+  })
+
+  it('parses a response from a server that does not send habitatTanks yet', () => {
+    const r = AquariumResponse.parse({ slots: [slot()] })
+    expect(r.habitatTanks).toBeUndefined()
+    expect('habitatTanks' in r).toBe(false)
+  })
+
+  it('parses a response with all four habitat tanks, in contract order', () => {
+    const r = AquariumResponse.parse({ slots: [slot()], habitatTanks: tanks })
+    expect(r.habitatTanks?.map((t) => t.habitat)).toEqual([...AQUARIUM_HABITAT_ORDER])
+    expect(r.habitatTanks?.[0].fish[0].speciesId).toBe('s1')
+  })
+
+  it('still parses slots without habitatGroups (older servers)', () => {
+    const r = AquariumResponse.parse({ slots: [slot()], habitatTanks: tanks })
+    expect(r.slots[0].habitatGroups).toBeUndefined()
+  })
+
+  it('accepts habitatGroups and rejects a habitat outside the enum', () => {
+    const parsed = AquariumResponse.parse({ slots: [{ ...slot(), habitatGroups: ['SUNGAI', 'KOLAM'] }] })
+    expect(parsed.slots[0].habitatGroups).toEqual(['SUNGAI', 'KOLAM'])
+    expect(() => AquariumResponse.parse({ slots: [{ ...slot(), habitatGroups: ['LAUT_DALAM'] }] })).toThrow()
+    AquariumFish.parse({ ...fish('s1'), habitatGroups: ['MUARA_LAUT'] })
+    expect(() => AquariumFish.parse({ ...fish('s1'), habitatGroups: ['TASIK'] })).toThrow()
+  })
+
+  it('rejects a habitat outside the enum in habitatTanks', () => {
+    const bad = [{ ...tanks[0], habitat: 'LAUT_DALAM' }, ...tanks.slice(1)]
+    expect(() => AquariumResponse.parse({ slots: [], habitatTanks: bad })).toThrow()
+  })
+
+  it('AquariumFish is exactly a slot minus position', () => {
+    const slotKeys = Object.keys(AquariumSlot.shape).sort()
+    const fishKeys = Object.keys(AquariumFish.shape).sort()
+    expect(slotKeys.filter((k) => k !== 'position')).toEqual(fishKeys)
+    // Nothing else changes: whatever a slot accepts, a fish accepts once position is gone.
+    const { position, ...asFish } = slot()
+    expect(AquariumFish.parse(asFish)).toEqual(asFish)
+    expect(AquariumFish.parse({ ...asFish, habitatGroups: ['PAYA_TASIK'] }).habitatGroups).toEqual(['PAYA_TASIK'])
+  })
+
+  it('caps a habitat tank at MAX_HABITAT_TANK_FISH fish', () => {
+    const five = Array.from({ length: MAX_HABITAT_TANK_FISH }, (_, i) => fish(`s${i}`))
+    expect(AquariumResponse.parse({ slots: [], habitatTanks: [{ habitat: 'KOLAM', fish: five }] }).habitatTanks?.[0].fish).toHaveLength(5)
+    expect(() => AquariumResponse.parse({ slots: [], habitatTanks: [{ habitat: 'KOLAM', fish: [...five, fish('s5')] }] })).toThrow()
+  })
+
+  it('caps the tank list at the four habitats', () => {
+    const fiveTanks = [...tanks, { habitat: 'SUNGAI', fish: [] }]
+    expect(AquariumResponse.parse({ slots: [], habitatTanks: tanks }).habitatTanks).toHaveLength(4)
+    expect(() => AquariumResponse.parse({ slots: [], habitatTanks: fiveTanks })).toThrow()
   })
 })
