@@ -91,6 +91,10 @@ export const SpeciesDictionaryItem = z.object({
   // Our own drawn illustration, not the Wikimedia photo (imageUrl) the chat uses.
   // Null until the artwork exists; the app shows a placeholder.
   illustrationUrl: z.string().nullable(),
+  // Aquarium behaviour (see fishdex.ts). Optional so older servers that omit them still
+  // parse; a missing value means non-predator / MEDIUM.
+  isPredator: z.boolean().optional(),
+  sizeClass: z.enum(['SMALL', 'MEDIUM', 'LARGE']).optional(),
 })
 export type SpeciesDictionaryItem = z.infer<typeof SpeciesDictionaryItem>
 
