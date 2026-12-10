@@ -25,6 +25,41 @@ describe('SpeciesDictionaryListResponse', () => {
   })
 })
 
+const photo = {
+  photoUrl: 'https://cdn.example.com/species-photos/toman-abc123.webp',
+  photoCredit: 'Foto: George Chernilevsky / Wikimedia Commons, Public domain',
+  photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Channa_micropeltes_2012_G1.jpg',
+}
+const noPhoto = { photoUrl: null, photoCredit: null, photoSourceUrl: null }
+
+describe('species photo fields', () => {
+  const detail = { ...item, sections: [], sources: [] }
+
+  it('list item: parses the photo fields when present', () => {
+    expect(SpeciesDictionaryListResponse.parse({ species: [{ ...item, ...photo }] }).species[0]).toMatchObject(photo)
+  })
+  it('list item: parses them as null', () => {
+    expect(SpeciesDictionaryListResponse.parse({ species: [{ ...item, ...noPhoto }] }).species[0]).toMatchObject(noPhoto)
+  })
+  it('list item: still parses without them (older servers)', () => {
+    expect(SpeciesDictionaryListResponse.parse({ species: [item] }).species[0].photoUrl).toBeUndefined()
+  })
+
+  it('detail: parses the photo fields when present', () => {
+    expect(SpeciesDictionaryDetailResponse.parse({ species: { ...detail, ...photo } }).species).toMatchObject(photo)
+  })
+  it('detail: parses them as null', () => {
+    expect(SpeciesDictionaryDetailResponse.parse({ species: { ...detail, ...noPhoto } }).species).toMatchObject(noPhoto)
+  })
+  it('detail: still parses without them (older servers)', () => {
+    expect(SpeciesDictionaryDetailResponse.parse({ species: detail }).species.photoCredit).toBeUndefined()
+  })
+
+  it('rejects a non-string photo field', () => {
+    expect(() => SpeciesDictionaryListResponse.parse({ species: [{ ...item, photoUrl: 42 }] })).toThrow()
+  })
+})
+
 describe('SpeciesDictionaryDetailResponse', () => {
   it('accepts sections and sources', () => {
     const species = {
