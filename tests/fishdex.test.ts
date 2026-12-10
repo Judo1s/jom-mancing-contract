@@ -108,6 +108,39 @@ describe('fishdex me', () => {
     })
     expect(r.species[0].collectible).toBe(false)
   })
+
+  const me = (extra: Record<string, unknown>) =>
+    FishdexMeResponse.parse({
+      species: [{ ...item, ...extra, caught: true, catchCount: 2, collectible: true }],
+      caughtCount: 1,
+      totalCollectible: 34,
+    }).species[0]
+
+  it('parses the photo fields when present', () => {
+    const photo = {
+      photoUrl: 'https://cdn.example.com/species-photos/toman-abc123.webp',
+      photoCredit: 'Foto: George Chernilevsky / Wikimedia Commons, Public domain',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Channa_micropeltes_2012_G1.jpg',
+    }
+    expect(me(photo)).toMatchObject(photo)
+  })
+  it('parses the photo fields as null', () => {
+    const noPhoto = { photoUrl: null, photoCredit: null, photoSourceUrl: null }
+    expect(me(noPhoto)).toMatchObject(noPhoto)
+  })
+  it('still parses items without the photo fields (older servers)', () => {
+    expect(me({}).photoSourceUrl).toBeUndefined()
+  })
+})
+
+describe('aquarium stays unchanged by species photos', () => {
+  it('AquariumSlot has no photo fields (they are stripped, not added)', () => {
+    const slot = {
+      position: 0, speciesId: 's1', slug: 'toman', malayName: 'Toman', englishName: null,
+      illustrationUrl: null, isPredator: true, sizeClass: 'LARGE', photoUrl: 'https://x/y.webp',
+    }
+    expect('photoUrl' in AquariumSlot.parse(slot)).toBe(false)
+  })
 })
 
 describe('eligible catches', () => {

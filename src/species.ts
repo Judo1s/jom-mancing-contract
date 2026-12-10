@@ -91,6 +91,13 @@ export const SpeciesDictionaryItem = z.object({
   // Our own drawn illustration, not the Wikimedia photo (imageUrl) the chat uses.
   // Null until the artwork exists; the app shows a placeholder.
   illustrationUrl: z.string().nullable(),
+  // A real photo cutout of the fish (WebP, transparent), separate from the drawing above
+  // and from the chat's Wikimedia imageUrl. photoCredit is the ready credit line shown
+  // under the photo; photoSourceUrl is the Commons/iNaturalist page it links to. Null when
+  // the fish has no photo yet. Optional so older servers that omit them still parse.
+  photoUrl: z.string().nullable().optional(),
+  photoCredit: z.string().nullable().optional(),
+  photoSourceUrl: z.string().nullable().optional(),
   // Aquarium behaviour (see fishdex.ts). Optional so older servers that omit them still
   // parse; a missing value means non-predator / MEDIUM.
   isPredator: z.boolean().optional(),
