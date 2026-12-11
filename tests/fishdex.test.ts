@@ -131,6 +131,22 @@ describe('fishdex me', () => {
   it('still parses items without the photo fields (older servers)', () => {
     expect(me({}).photoSourceUrl).toBeUndefined()
   })
+
+  it('parses illustrationGreyUrl when present', () => {
+    const url = 'https://cdn.example.com/species-illustrations/toman-grey.webp'
+    expect(me({ illustrationGreyUrl: url }).illustrationGreyUrl).toBe(url)
+  })
+  it('parses illustrationGreyUrl as null', () => {
+    expect(me({ illustrationGreyUrl: null }).illustrationGreyUrl).toBeNull()
+  })
+  it('still parses items without illustrationGreyUrl (older servers)', () => {
+    const r = me({})
+    expect(r.illustrationGreyUrl).toBeUndefined()
+    expect('illustrationGreyUrl' in r).toBe(false)
+  })
+  it('rejects a non-string illustrationGreyUrl', () => {
+    expect(() => me({ illustrationGreyUrl: 42 })).toThrow()
+  })
 })
 
 describe('aquarium stays unchanged by species photos', () => {
@@ -140,6 +156,13 @@ describe('aquarium stays unchanged by species photos', () => {
       illustrationUrl: null, isPredator: true, sizeClass: 'LARGE', photoUrl: 'https://x/y.webp',
     }
     expect('photoUrl' in AquariumSlot.parse(slot)).toBe(false)
+  })
+  it('AquariumSlot has no illustrationGreyUrl (stripped, not added)', () => {
+    const slot = {
+      position: 0, speciesId: 's1', slug: 'toman', malayName: 'Toman', englishName: null,
+      illustrationUrl: null, isPredator: true, sizeClass: 'LARGE', illustrationGreyUrl: 'https://x/g.webp',
+    }
+    expect('illustrationGreyUrl' in AquariumSlot.parse(slot)).toBe(false)
   })
 })
 

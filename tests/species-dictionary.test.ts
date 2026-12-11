@@ -60,6 +60,26 @@ describe('species photo fields', () => {
   })
 })
 
+describe('illustrationGreyUrl', () => {
+  const url = 'https://cdn.example.com/species-illustrations/toman-grey.webp'
+  const list = (extra: Record<string, unknown>) =>
+    SpeciesDictionaryListResponse.parse({ species: [{ ...item, ...extra }] }).species[0]
+
+  it('list item: parses it when present', () => {
+    expect(list({ illustrationGreyUrl: url }).illustrationGreyUrl).toBe(url)
+  })
+  it('list item: parses it as null', () => {
+    expect(list({ illustrationGreyUrl: null }).illustrationGreyUrl).toBeNull()
+  })
+  it('list item: still parses without it (older servers)', () => {
+    expect(list({}).illustrationGreyUrl).toBeUndefined()
+  })
+  it('detail: parses it when present', () => {
+    const species = { ...item, sections: [], sources: [], illustrationGreyUrl: url }
+    expect(SpeciesDictionaryDetailResponse.parse({ species }).species.illustrationGreyUrl).toBe(url)
+  })
+})
+
 describe('SpeciesDictionaryDetailResponse', () => {
   it('accepts sections and sources', () => {
     const species = {
