@@ -80,6 +80,10 @@ export const ProfileResponse = z.object({
   bio: z.string().nullable(),
   state: z.string().nullable(),
   isPremium: z.boolean(),
+  // True when the user may use Premium features (Fishdex scanning, aquarium), either
+  // because they pay or because the beta unlock (BETA_PREMIUM) is on. isPremium keeps
+  // meaning a real paid subscription.
+  premiumFeatures: z.boolean().optional(), // optional: older servers don't send it yet
   stats: ProfileStats,
   followerCount: z.number().int(),
   followingCount: z.number().int(),
