@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { KolamRankingItem, ProfileResponse, ProfileStats } from '../src/profile'
+import { KolamRankingItem, ProfileResponse, ProfileStats, PublicProfileResponse } from '../src/profile'
 
 describe('KolamRankingItem', () => {
   it('accepts a well-formed ranking row', () => {
@@ -42,6 +42,42 @@ describe('ProfileResponse.kolamRankings', () => {
 
   it('rejects a response missing kolamRankings entirely', () => {
     expect(() => ProfileResponse.parse(base)).toThrow()
+  })
+})
+
+describe('ProfileResponse.premiumFeatures', () => {
+  const base = {
+    id: 'u1', name: 'Ali', role: 'ANGLER' as const, username: 'ali', usernameChangeableAt: null,
+    email: 'ali@example.com', image: null, bio: null, state: null, isPremium: false,
+    stats: { totalCatches: 0, speciesCount: 0, biggestCatchGrams: null, biggestCatchId: null, species: [] },
+    followerCount: 0, followingCount: 0, savedSpotsPreview: [], savedSpotCount: 0, savedSpotLimit: 3,
+    experienceLevel: null, targetSpeciesIds: [], kolamRankings: [],
+    instagramUrl: null, facebookUrl: null, tiktokUrl: null, youtubeUrl: null,
+  }
+
+  it('accepts premiumFeatures true', () => {
+    expect(ProfileResponse.parse({ ...base, premiumFeatures: true }).premiumFeatures).toBe(true)
+  })
+
+  it('accepts premiumFeatures false', () => {
+    expect(ProfileResponse.parse({ ...base, premiumFeatures: false }).premiumFeatures).toBe(false)
+  })
+
+  it('accepts a response missing premiumFeatures', () => {
+    expect(() => ProfileResponse.parse(base)).not.toThrow()
+  })
+})
+
+describe('PublicProfileResponse', () => {
+  it('does not carry premiumFeatures', () => {
+    const parsed = PublicProfileResponse.parse({
+      id: 'u2', name: null, role: 'ANGLER', username: 'bob', image: null, bio: null, state: null,
+      isPremium: false, premiumFeatures: true,
+      stats: { totalCatches: 0, speciesCount: 0, biggestCatchGrams: null, biggestCatchId: null, species: [] },
+      followerCount: 0, followingCount: 0, isFollowing: false,
+      instagramUrl: null, facebookUrl: null, tiktokUrl: null, youtubeUrl: null,
+    })
+    expect(parsed).not.toHaveProperty('premiumFeatures')
   })
 })
 
