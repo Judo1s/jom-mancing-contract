@@ -14,3 +14,18 @@ export const RegisterPushTokenRequest = z.object({
   platform: z.enum(['ios', 'android']),
 })
 export type RegisterPushTokenRequest = z.infer<typeof RegisterPushTokenRequest>
+
+// GET/PATCH /api/notification-preferences: the user's switches for pushes that are not
+// a reply to something someone did. Strikes, comments, follows and restocks are not
+// here: they are the app working, not the app reaching out.
+//
+// casualReminders: the occasional "cuaca cantik esok, jom mancing" nudge. App Store
+// guideline 4.5.4 requires promotional pushes to be switchable inside the app, which
+// is why this exists before the first one is sent.
+export const NotificationPreferences = z.object({
+  casualReminders: z.boolean(),
+})
+export type NotificationPreferences = z.infer<typeof NotificationPreferences>
+
+export const UpdateNotificationPreferencesRequest = NotificationPreferences.partial()
+export type UpdateNotificationPreferencesRequest = z.infer<typeof UpdateNotificationPreferencesRequest>
