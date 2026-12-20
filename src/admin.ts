@@ -66,6 +66,9 @@ export const AdminAction = z.enum([
   // Staff adding a beta tester by hand from the admin dashboard, now that the public
   // /beta form is a launch waitlist. The row is what the sign-up gate checks.
   'BETA_TESTER_ADDED',
+  // Staff sending a test notification to one account's phones from the admin "Test
+  // push" page. Nothing in the database changes; the row records who pushed to whom.
+  'PUSH_TEST_SENT',
 ])
 export type AdminAction = z.infer<typeof AdminAction>
 
