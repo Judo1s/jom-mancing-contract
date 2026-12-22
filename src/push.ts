@@ -22,8 +22,18 @@ export type RegisterPushTokenRequest = z.infer<typeof RegisterPushTokenRequest>
 // casualReminders: the occasional "cuaca cantik esok, jom mancing" nudge. App Store
 // guideline 4.5.4 requires promotional pushes to be switchable inside the app, which
 // is why this exists before the first one is sent.
+//
+// casualDialect: those same nudges in a state's loghat instead of standard casual BM,
+// chosen by the user in Settings (null = standard). A choice, not inferred from
+// User.state: people move, and not everyone likes being spoken to in dialect. Only
+// reaches phones set to BM; a line with no reviewed dialect text falls back to BM.
+export const CASUAL_DIALECTS = ['utara', 'kelate', 'ganu', 'nogori'] as const
+export const CasualDialect = z.enum(CASUAL_DIALECTS)
+export type CasualDialect = z.infer<typeof CasualDialect>
+
 export const NotificationPreferences = z.object({
   casualReminders: z.boolean(),
+  casualDialect: CasualDialect.nullable(),
 })
 export type NotificationPreferences = z.infer<typeof NotificationPreferences>
 
