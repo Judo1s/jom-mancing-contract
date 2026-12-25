@@ -15,10 +15,12 @@ export * from './private-spots'
 export * from './species'
 export * from './onboarding'
 export * from './admin'
+export * from './prayer'
 export * from './push'
 export * from './legal'
 export * from './reports'
 export * from './fishdex'
+export * from './promos'
 
 // Add one file per feature slice as each week's work starts — see
 // docs/development-plan.md in Jom-Mancing-App for the week-by-week order —

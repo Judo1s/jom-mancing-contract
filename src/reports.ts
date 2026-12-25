@@ -31,7 +31,8 @@ export type ReportReason = z.infer<typeof ReportReason>
 //   comment — a comment on a post
 //   review  — a kolam review (rating + comment)
 //   profile — the angler's own profile: username, display name, bio, avatar
-export const ReportTargetKind = z.enum(['catch', 'comment', 'review', 'profile'])
+//   promo   — a service advertised on the Promo tab
+export const ReportTargetKind = z.enum(['catch', 'comment', 'review', 'profile', 'promo'])
 export type ReportTargetKind = z.infer<typeof ReportTargetKind>
 
 // POST /api/reports
@@ -45,17 +46,18 @@ export const ReportRequest = z
     catchId: z.string().min(1).optional(),
     commentId: z.string().min(1).optional(),
     reviewId: z.string().min(1).optional(),
+    promoId: z.string().min(1).optional(),
     reportedUserId: z.string().min(1).optional(),
     reason: ReportReason,
     details: z.string().trim().max(500).optional(),
   })
   .refine(
     (body) =>
-      [body.catchId, body.commentId, body.reviewId, body.reportedUserId].filter(Boolean).length === 1,
-    { message: 'Report exactly one of catchId, commentId, reviewId or reportedUserId' },
+      [body.catchId, body.commentId, body.reviewId, body.promoId, body.reportedUserId].filter(Boolean).length === 1,
+    { message: 'Report exactly one of catchId, commentId, reviewId, promoId or reportedUserId' },
   )
 export type ReportRequest = z.infer<typeof ReportRequest>
 
 // The fields that carry a report target, in the order the server checks them. Exported
 // so the server's target-kind derivation and the app's own tests read the same list.
-export const REPORT_TARGET_FIELDS = ['catchId', 'commentId', 'reviewId', 'reportedUserId'] as const
+export const REPORT_TARGET_FIELDS = ['catchId', 'commentId', 'reviewId', 'promoId', 'reportedUserId'] as const

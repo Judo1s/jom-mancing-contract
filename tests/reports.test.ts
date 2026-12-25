@@ -10,6 +10,7 @@ describe('ReportRequest', () => {
   it('accepts a report of one catch, comment, review or profile', () => {
     expect(ReportRequest.parse({ catchId: 'c1', reason: 'spam' }).catchId).toBe('c1')
     expect(ReportRequest.parse({ commentId: 'cm1', reason: 'spam' }).commentId).toBe('cm1')
+    expect(ReportRequest.parse({ promoId: 'p1', reason: 'spam' }).promoId).toBe('p1')
     expect(ReportRequest.parse({ reviewId: 'r1', reason: 'other' }).reviewId).toBe('r1')
     expect(ReportRequest.parse({ reportedUserId: 'u1', reason: 'harassment' }).reportedUserId).toBe('u1')
   })
@@ -76,14 +77,14 @@ describe('ReportReason', () => {
 })
 
 describe('ReportTargetKind', () => {
-  it('is catch, comment, review or profile', () => {
-    expect(ReportTargetKind.options).toEqual(['catch', 'comment', 'review', 'profile'])
+  it('is catch, comment, review, profile or promo', () => {
+    expect(ReportTargetKind.options).toEqual(['catch', 'comment', 'review', 'profile', 'promo'])
   })
 })
 
 describe('REPORT_TARGET_FIELDS', () => {
   it('lists every target field ReportRequest accepts', () => {
-    expect([...REPORT_TARGET_FIELDS]).toEqual(['catchId', 'commentId', 'reviewId', 'reportedUserId'])
+    expect([...REPORT_TARGET_FIELDS]).toEqual(['catchId', 'commentId', 'reviewId', 'promoId', 'reportedUserId'])
     for (const field of REPORT_TARGET_FIELDS) {
       expect(() => ReportRequest.parse({ [field]: 'id-1', reason: 'spam' })).not.toThrow()
     }
