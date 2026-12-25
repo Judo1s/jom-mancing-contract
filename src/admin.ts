@@ -69,6 +69,11 @@ export const AdminAction = z.enum([
   // Staff sending a test notification to one account's phones from the admin "Test
   // push" page. Nothing in the database changes; the row records who pushed to whom.
   'PUSH_TEST_SENT',
+  // Slice — the Promo tab. Staff deciding a service post, from its own queue or from a
+  // report about it (a takedown).
+  'PROMO_APPROVED',
+  'PROMO_REJECTED',
+  'PROMO_TAKEN_DOWN',
 ])
 export type AdminAction = z.infer<typeof AdminAction>
 
@@ -487,11 +492,13 @@ export const AdminReportItem = z.object({
   // When the report came in.
   createdAt: z.string(), // ISO datetime
   targetKind: ReportTargetKind,
-  // Exactly one of these four is set, matching targetKind. The ids as filed, kept on
+  // Exactly one of these five is set, matching targetKind. The ids as filed, kept on
   // the report even after the target is deleted.
   targetCatchId: z.string().nullable(),
   targetCommentId: z.string().nullable(),
   targetReviewId: z.string().nullable(),
+  // Optional so a response from a server without promo posts still parses.
+  targetPromoId: z.string().nullable().optional(),
   // The account whose profile was reported — the same id as reportedUser.id. Null
   // unless targetKind is 'profile'.
   targetUserId: z.string().nullable(),
@@ -555,7 +562,8 @@ export type AdminReportListResponse = z.infer<typeof AdminReportListResponse>
 // with the two new kinds folded into `content` rather than bolted on as extra booleans:
 //   'none'   leave the content alone (with suspendUser false, this dismisses the report)
 //   'hide'   catch only — out of view, restorable
-//   'delete' catch, comment or review — gone for good
+//   'delete' catch, comment or review — gone for good; a promo post is taken down (out of
+//            view for good, its seller record kept)
 //   'reset'  profile only — bio, avatar, display name and username reset to safe
 //            defaults, so the account survives but its public face does not
 // `suspendUser` applies to every kind, including a profile report.
