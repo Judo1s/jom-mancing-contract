@@ -111,6 +111,10 @@ export const CreateCatchRequest = z.object({
   // baitUsed, and as optional: older app builds never send it.
   setupUsed: z.string().trim().max(200).nullable().optional(),
   note: z.string().nullable().optional(),
+  // "Balik kosong": a trip that caught nothing, which a post naming no fish cannot say by
+  // itself (anglers post plain updates too). The server ignores it on a post that names a
+  // fish. Optional for older app builds; on PATCH, absent leaves the stored value alone.
+  noFish: z.boolean().optional(),
   caughtAt: z.string(), // ISO datetime
   // "Publish to the Activity feed" vs "just log it" toggle on the create form —
   // defaults to published, matching the pre-toggle behavior.
@@ -173,6 +177,8 @@ export const CatchLogItem = z.object({
   baitUsed: z.string().nullable(),
   setupUsed: z.string().nullable(),
   note: z.string().nullable(),
+  // Optional so a response from an older server still parses.
+  noFish: z.boolean().optional(),
   caughtAt: z.string(), // ISO datetime
   status: CatchStatus,
   // Set only on a REJECTED catch — the owner's reason, shown to the angler on their
