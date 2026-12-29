@@ -27,7 +27,7 @@ export type BillingSyncRequest = z.input<typeof BillingSyncRequest>
 // GET /api/billing/status, and the reply of POST /api/billing/sync.
 export const BillingStatusResponse = z.object({
   isPremium: z.boolean(),
-  // True when the user may use Premium features (Fishdex scanning, aquarium), either
+  // True when the user may use Premium features (PLAN_LIMITS.premium in premium.ts), either
   // because they pay or because the beta unlock (BETA_PREMIUM) is on. isPremium keeps
   // meaning a real paid subscription.
   premiumFeatures: z.boolean().optional(), // optional: older servers don't send it yet

@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+// The `code` beside a 429 from POST /api/chatbot and /api/chatbot/stream when the day's
+// questions are used up (PLAN_LIMITS in premium.ts), so the app can offer Premium.
+export const CHAT_LIMIT_CODE = 'CHAT_DAILY_LIMIT'
+
 export const ChatRole = z.enum(['USER', 'ASSISTANT'])
 export type ChatRole = z.infer<typeof ChatRole>
 

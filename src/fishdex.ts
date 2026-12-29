@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { SpeciesDictionaryItem, SpeciesHabitatGroup } from './species'
 
-// Fishdex + Aquarium. A user scans their own published, photographed catch (premium
-// only); the server asks the AI to pick a fish from the dictionary, the user confirms or
+// Fishdex + Aquarium. A user scans their own published, photographed catch
+// (so many a month, see PLAN_LIMITS in premium.ts); the server asks the AI to pick a fish from the dictionary, the user confirms or
 // corrects, and the species unlocks (or its count goes up). Only dictionary fish count;
 // PROTECTED fish are never collectible. See SpeciesDictionaryItem in species.ts.
 
+// The most any Display tank holds. A free account's tank holds fewer: PLAN_LIMITS.
 export const MAX_AQUARIUM_FISH = 5
 
 // Aquarium v2. The Display tank stays in `slots` (the angler arranges up to MAX_AQUARIUM_FISH
@@ -26,8 +27,11 @@ export type SpeciesSizeClass = z.infer<typeof SpeciesSizeClass>
 
 // Error `code`s the scan/confirm/aquarium routes return alongside a 4xx.
 export const FishdexErrorCode = z.enum([
+  // From servers before the monthly scan budget; kept so their replies still parse.
   'PREMIUM_REQUIRED',
   'DAILY_SCAN_LIMIT',
+  // The month's scans are used up. Retry-After says when the next month starts.
+  'MONTHLY_SCAN_LIMIT',
   'CATCH_NOT_FOUND',
   'CATCH_NOT_OWNED',
   'CATCH_NOT_PUBLISHED',
@@ -43,8 +47,6 @@ export const FishdexErrorCode = z.enum([
   'AQUARIUM_TOO_LARGE',
 ])
 export type FishdexErrorCode = z.infer<typeof FishdexErrorCode>
-
-export const FISHDEX_DAILY_SCAN_LIMIT = 20
 
 // POST /api/fishdex/scan. `photoUrl` is which of the catch's photos to identify — the
 // angler picks it in the scan flow. Optional so app builds released before the picker
