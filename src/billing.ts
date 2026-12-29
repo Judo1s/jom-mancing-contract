@@ -5,9 +5,26 @@ import { z } from 'zod'
 export const PremiumStore = z.enum(['APP_STORE', 'PLAY_STORE', 'OTHER'])
 export type PremiumStore = z.infer<typeof PremiumStore>
 
-// GET /api/billing/status, and the reply of POST /api/billing/sync: the app calls sync
-// right after a purchase or a restore, and the server reads the subscription from the
-// store provider itself (never from the app).
+// POST /api/billing/sync: the app hands over what the phone's store says was bought. A token
+// is only a claim. The server asks Apple or Google itself before Premium turns on.
+export const BillingSyncRequest = z.object({
+  purchases: z
+    .array(
+      z.object({
+        store: PremiumStore.exclude(['OTHER']),
+        // Apple's signed transaction (JWS), or Google Play's purchase token.
+        token: z.string().min(1).max(20_000),
+      }),
+    )
+    .max(10)
+    .default([]),
+  // The angler tapped Buy or Restore: a purchase that belongs to another account moves here.
+  // False for what the app finds by itself, which must never move anything.
+  claim: z.boolean().default(false),
+})
+export type BillingSyncRequest = z.input<typeof BillingSyncRequest>
+
+// GET /api/billing/status, and the reply of POST /api/billing/sync.
 export const BillingStatusResponse = z.object({
   isPremium: z.boolean(),
   // True when the user may use Premium features (Fishdex scanning, aquarium), either
@@ -16,10 +33,17 @@ export const BillingStatusResponse = z.object({
   premiumFeatures: z.boolean().optional(), // optional: older servers don't send it yet
   currentPeriodEnd: z.string().nullable(), // ISO datetime; null == no end date, or not Premium
   savedSpotLimit: z.number().int().nullable(), // null == unlimited (premium)
-  // The public store keys the app opens the shop with. Null (or missing, from an older
-  // server) means Premium is not for sale to this account, and the app shows no price.
+  // What the app may sell to this account. Null (or missing, from an older server) means
+  // Premium is not for sale to it, and the app shows no price.
   storefront: z
-    .object({ appleKey: z.string().nullable(), googleKey: z.string().nullable() })
+    .object({
+      // Goes with every purchase, so the server knows whose it is even if the app is closed
+      // before it can say so. A random UUID that means nothing outside our server.
+      accountId: z.string(),
+      // Product ids to ask each store for. Empty while that store isn't ready to sell.
+      appleProducts: z.array(z.string()),
+      googleProducts: z.array(z.string()),
+    })
     .nullable()
     .optional(),
   // The store subscription behind isPremium. Null when there is none, and also for one
