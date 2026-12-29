@@ -21,6 +21,7 @@ export * from './legal'
 export * from './reports'
 export * from './fishdex'
 export * from './promos'
+export * from './achievements'
 
 // Add one file per feature slice as each week's work starts — see
 // docs/development-plan.md in Jom-Mancing-App for the week-by-week order —
