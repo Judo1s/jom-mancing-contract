@@ -19,6 +19,8 @@ export type PlanLimits = {
   aquariumFish: number
   /** Days of tides, weather and fish activity, counting today. */
   forecastDays: number
+  /** Saving parts of the map on the phone. */
+  offlineMaps: boolean
 }
 
 export const PLAN_LIMITS = {
@@ -31,6 +33,7 @@ export const PLAN_LIMITS = {
     privateSpots: 1,
     aquariumFish: 1,
     forecastDays: 2,
+    offlineMaps: false,
   },
   premium: {
     scansPerMonth: 100,
@@ -41,6 +44,7 @@ export const PLAN_LIMITS = {
     privateSpots: null,
     aquariumFish: MAX_AQUARIUM_FISH,
     forecastDays: 7,
+    offlineMaps: true,
   },
 } as const satisfies Record<'free' | 'premium', PlanLimits>
 

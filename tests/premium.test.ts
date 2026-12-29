@@ -5,11 +5,11 @@ describe('PLAN_LIMITS', () => {
   it('is the split agreed for launch', () => {
     expect(PLAN_LIMITS.free).toEqual({
       scansPerMonth: 5, chatsPerDay: 5, videoSeconds: 15, videoBytes: 25 * 1024 * 1024,
-      savedSpots: 3, privateSpots: 1, aquariumFish: 1, forecastDays: 2,
+      savedSpots: 3, privateSpots: 1, aquariumFish: 1, forecastDays: 2, offlineMaps: false,
     })
     expect(PLAN_LIMITS.premium).toEqual({
       scansPerMonth: 100, chatsPerDay: 50, videoSeconds: 180, videoBytes: 80 * 1024 * 1024,
-      savedSpots: null, privateSpots: null, aquariumFish: 5, forecastDays: 7,
+      savedSpots: null, privateSpots: null, aquariumFish: 5, forecastDays: 7, offlineMaps: true,
     })
   })
 
