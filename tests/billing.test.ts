@@ -16,3 +16,21 @@ describe('BillingStatusResponse.premiumFeatures', () => {
     expect(() => BillingStatusResponse.parse(base)).not.toThrow()
   })
 })
+
+describe('BillingStatusResponse store fields', () => {
+  const base = { isPremium: true, currentPeriodEnd: '2027-02-15T00:00:00.000Z', savedSpotLimit: null }
+
+  it('keeps the storefront keys and the subscription', () => {
+    const full = {
+      ...base,
+      storefront: { appleKey: 'appl_x', googleKey: null },
+      subscription: { store: 'APP_STORE', willRenew: false, billingIssue: false },
+    }
+    expect(BillingStatusResponse.parse(full)).toEqual(full)
+  })
+
+  it('accepts a server that sends neither, and one that sends both as null', () => {
+    expect(BillingStatusResponse.safeParse(base).success).toBe(true)
+    expect(BillingStatusResponse.safeParse({ ...base, storefront: null, subscription: null }).success).toBe(true)
+  })
+})
