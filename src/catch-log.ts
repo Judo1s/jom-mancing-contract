@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { speciesKey } from './kolam'
-import { CatchVideoResponseFields, MAX_CATCH_VIDEO_BYTES, MAX_CATCH_VIDEO_SECONDS } from './common'
+import { CatchSharingFields, CatchVideoResponseFields, MAX_CATCH_VIDEO_BYTES, MAX_CATCH_VIDEO_SECONDS } from './common'
 
 // POST /api/uploads/presign — 'catches' (default) or 'profile'. kolam-photos stay
 // out of reach of this user-facing endpoint; they're still seeded/managed directly.
@@ -195,6 +195,7 @@ export const CatchLogItem = z.object({
   // than being omitted.
   strikeCount: z.number().int(),
   struckByMe: z.boolean(),
+  ...CatchSharingFields,
 })
 export type CatchLogItem = z.infer<typeof CatchLogItem>
 
