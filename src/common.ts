@@ -129,3 +129,14 @@ export const CatchVideoResponseFields = {
   videoThumbUrl: z.string().nullable().optional(),
   videoDurationMs: z.number().int().nullable().optional(),
 }
+
+// Link sharing (GET /api/shared-posts/:id) on every item that shows a post. Both optional
+// so an older server's response parses; absent means "no Share button", because a server
+// without these fields has no page for the link to open.
+export const CatchSharingFields = {
+  // The post has a public link right now: published, in good standing, and its author has
+  // not turned sharing off.
+  shareable: z.boolean().optional(),
+  // The author's own switch. Sent only to the author, for the post's menu.
+  sharingOff: z.boolean().optional(),
+}

@@ -97,3 +97,27 @@ describe('FriendsFeedItem.spotLocation', () => {
     expect(FriendsFeedItem.shape.spotLocation.unwrap().isNullable()).toBe(true)
   })
 })
+
+describe('link sharing', () => {
+  it('the post fields are optional, so an older server response still parses', async () => {
+    const { FriendsFeedItem } = await import('../src/social')
+    const { CatchLogItem } = await import('../src/catch-log')
+    for (const item of [FriendsFeedItem, CatchLogItem]) {
+      expect(item.shape.shareable.isOptional()).toBe(true)
+      expect(item.shape.sharingOff.isOptional()).toBe(true)
+    }
+  })
+
+  it('SharedPost drops everything a stranger must not get', async () => {
+    const { SharedPost } = await import('../src/social')
+    const post = { id: 'c1', speciesName: 'Patin', otherSpeciesNames: [], weightGrams: 9000, photoUrl: null, state: 'Selangor' }
+    const leaky = { ...post, spotName: 'Lubuk rahsia', userName: 'Ali', note: 'belakang surau', latitude: 3.1 }
+    expect(SharedPost.parse(leaky)).toEqual(post)
+  })
+
+  it('the sharing switch needs an explicit true or false', async () => {
+    const { CatchSharingRequest } = await import('../src/social')
+    expect(CatchSharingRequest.parse({ enabled: false })).toEqual({ enabled: false })
+    expect(() => CatchSharingRequest.parse({})).toThrow()
+  })
+})

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CatchVideoResponseFields } from './common'
+import { CatchSharingFields, CatchVideoResponseFields } from './common'
 
 // GET /api/users/search?q=
 export const AnglerSummary = z.object({
@@ -86,6 +86,7 @@ export const FriendsFeedItem = z.object({
   // callers should also check userId against the signed-in user before showing a
   // Follow button, since this flag alone doesn't distinguish "me" from "a stranger".
   isFollowing: z.boolean(),
+  ...CatchSharingFields,
 })
 export type FriendsFeedItem = z.infer<typeof FriendsFeedItem>
 
@@ -106,6 +107,27 @@ export const SaveCatchResponse = z.object({
   saved: z.boolean(),
 })
 export type SaveCatchResponse = z.infer<typeof SaveCatchResponse>
+
+// PUT /api/catches/:id/sharing — the author turns their post's public link off or on.
+// Links already sent stop working when it is off.
+export const CatchSharingRequest = z.object({ enabled: z.boolean() })
+export type CatchSharingRequest = z.infer<typeof CatchSharingRequest>
+
+export const CatchSharingResponse = z.object(CatchSharingFields).required()
+export type CatchSharingResponse = z.infer<typeof CatchSharingResponse>
+
+// GET /api/shared-posts/:id — what anyone holding a shared link may see, signed in or not.
+// Deliberately this little: no author, caption, bait, comments or spot. `state` is the
+// widest place there is ("Selangor"), and null whenever the spot is not public to all.
+export const SharedPost = z.object({
+  id: z.string(),
+  speciesName: z.string().nullable(),
+  otherSpeciesNames: z.array(z.string()),
+  weightGrams: z.number().int().nullable(),
+  photoUrl: z.string().nullable(),
+  state: z.string().nullable(),
+})
+export type SharedPost = z.infer<typeof SharedPost>
 
 // GET /api/saved-catches — the viewer's saved posts, most recently saved first. Same
 // item shape as the feed so a saved post opens straight into CatchDetailScreen. A post
