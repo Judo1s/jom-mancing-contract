@@ -115,8 +115,10 @@ export type ExperienceLevel = z.infer<typeof ExperienceLevel>
 // MAX_CATCH_PHOTOS (so one video + up to 4 photos), and a video-only post is allowed.
 // Lives here rather than in catch-log so kolam/admin/social can share the response
 // fields without an import cycle (catch-log imports kolam).
-export const MAX_CATCH_VIDEO_SECONDS = 30
-export const MAX_CATCH_VIDEO_BYTES = 25 * 1024 * 1024
+// These two are the most any account may send (Premium). What a free account may send is
+// PLAN_LIMITS in premium.ts, and the server checks it.
+export const MAX_CATCH_VIDEO_SECONDS = 180
+export const MAX_CATCH_VIDEO_BYTES = 80 * 1024 * 1024
 
 // The video fields on catch responses. Optional so a response from an older server
 // still parses; null on catches without a video.

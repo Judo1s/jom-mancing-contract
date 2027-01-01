@@ -14,7 +14,7 @@ describe('PresignVideoUploadRequest', () => {
   it('rejects other types, oversize files and long videos', () => {
     expect(() => PresignVideoUploadRequest.parse({ ...ok, contentType: 'video/webm' })).toThrow()
     expect(() => PresignVideoUploadRequest.parse({ ...ok, sizeBytes: MAX_CATCH_VIDEO_BYTES + 1 })).toThrow()
-    expect(() => PresignVideoUploadRequest.parse({ ...ok, durationMs: 30_001 })).toThrow()
+    expect(() => PresignVideoUploadRequest.parse({ ...ok, durationMs: 180_001 })).toThrow()
     expect(() => PresignVideoUploadRequest.parse({ ...ok, sizeBytes: 0 })).toThrow()
   })
 })
@@ -28,9 +28,9 @@ describe('CreateCatchRequest video fields', () => {
     expect(parsed.videoDurationMs).toBeUndefined()
   })
 
-  it('cap the duration at 30 s and accept null to remove', () => {
-    expect(CreateCatchRequest.parse({ ...base, videoUrl: 'v', videoThumbUrl: 't', videoDurationMs: 30_000 }).videoDurationMs).toBe(30_000)
-    expect(() => CreateCatchRequest.parse({ ...base, videoDurationMs: 30_001 })).toThrow()
+  it('cap the duration at 180 s and accept null to remove', () => {
+    expect(CreateCatchRequest.parse({ ...base, videoUrl: 'v', videoThumbUrl: 't', videoDurationMs: 180_000 }).videoDurationMs).toBe(180_000)
+    expect(() => CreateCatchRequest.parse({ ...base, videoDurationMs: 180_001 })).toThrow()
     expect(() => CreateCatchRequest.parse({ ...base, videoDurationMs: 0 })).toThrow()
     expect(CreateCatchRequest.parse({ ...base, videoUrl: null }).videoUrl).toBeNull()
   })
