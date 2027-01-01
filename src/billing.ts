@@ -31,6 +31,14 @@ export const BillingStatusResponse = z.object({
   // because they pay or because the beta unlock (BETA_PREMIUM) is on. isPremium keeps
   // meaning a real paid subscription.
   premiumFeatures: z.boolean().optional(), // optional: older servers don't send it yet
+  // Set while Premium is free for everyone until a date we announced and this angler isn't
+  // paying: the last free day, Malaysia time ("2027-02-15"). The app then says so on the
+  // Premium features. Null or missing: there is no such date, or nothing is free.
+  premiumFreeUntil: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   currentPeriodEnd: z.string().nullable(), // ISO datetime; null == no end date, or not Premium
   savedSpotLimit: z.number().int().nullable(), // null == unlimited (premium)
   // What the app may sell to this account. Null (or missing, from an older server) means

@@ -17,6 +17,22 @@ describe('BillingStatusResponse.premiumFeatures', () => {
   })
 })
 
+describe('BillingStatusResponse.premiumFreeUntil', () => {
+  const base = { isPremium: false, premiumFeatures: true, currentPeriodEnd: null, savedSpotLimit: null }
+  const ok = (premiumFreeUntil: unknown) => BillingStatusResponse.safeParse({ ...base, premiumFreeUntil }).success
+
+  it('is a calendar day, null, or not sent', () => {
+    expect(ok('2027-02-15')).toBe(true)
+    expect(ok(null)).toBe(true)
+    expect(BillingStatusResponse.safeParse(base).success).toBe(true)
+  })
+
+  it('is never an instant or free text', () => {
+    expect(ok('2027-02-15T16:00:00.000Z')).toBe(false)
+    expect(ok('15 Feb')).toBe(false)
+  })
+})
+
 describe('BillingStatusResponse store fields', () => {
   const base = { isPremium: true, currentPeriodEnd: '2027-02-15T00:00:00.000Z', savedSpotLimit: null }
 
